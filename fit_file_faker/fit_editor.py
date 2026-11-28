@@ -186,7 +186,8 @@ class FitEditor:
             message = record.message
             if message.global_id == FileIdMessage.ID:
                 if isinstance(message, FileIdMessage):
-                    res = datetime.fromtimestamp(message.time_created / 1000.0)  # type: ignore
+                    if message.time_created is not None:
+                        res = datetime.fromtimestamp(message.time_created / 1000.0)
                     break
         return res
 
@@ -218,8 +219,11 @@ class FitEditor:
             (`DEVELOPMENT`, `ZWIFT`, `WAHOO_FITNESS`, `PEAKSWARE`, `HAMMERHEAD`, `COROS`,
             `MYWHOOSH` (`331`), and `ONELAP` (`307`)) are modified; others are returned unchanged.
         """
-        dt = datetime.fromtimestamp(m.time_created / 1000.0)  # type: ignore
-        _logger.info(f'Activity timestamp is "{dt.isoformat()}"')
+        if m.time_created is not None:
+            dt = datetime.fromtimestamp(m.time_created / 1000.0)
+            _logger.info(f'Activity timestamp is "{dt.isoformat()}"')
+        else:
+            _logger.info("Activity timestamp is missing; defaulting to current time")
         self.print_message(f"FileIdMessage Record: {message_num}", m)
 
         new_m = FileIdMessage()
