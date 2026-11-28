@@ -916,3 +916,33 @@ def test_unindexed_external_sensor_does_not_replace_creator(
     assert preserved_sensor.product == 42
     assert preserved_sensor.serial_number == 1234567891
     assert preserved_sensor.product_name == "Heart rate sensor"
+
+
+def test_missing_time_created_handled_gracefully(tmp_path):
+    """FileIdMessage without time_created should not raise TypeError."""
+    from fit_file_faker.vendor.fit_tool.fit_file_builder import FitFileBuilder
+
+    builder = FitFileBuilder(auto_define=True)
+    fid = FileIdMessage()
+    fid.type = 4
+    fid.manufacturer = Manufacturer.ZWIFT.value
+    fid.product = 0
+    builder.add(fid)
+    src, out = tmp_path / "no_timestamp.fit", tmp_path / "modified.fit"
+    builder.build().to_file(str(src))
+
+    editor = FitEditor()
+    assert editor.get_date_from_fit(src) is None
+
+    result = editor.edit_fit(src, output=out)
+    assert result == out
+    assert out.exists()
+
+    rewritten_fid = next(
+        r.message
+        for r in FitFile.from_file(str(out)).records
+        if isinstance(r.message, FileIdMessage)
+    )
+    assert rewritten_fid.manufacturer == Manufacturer.GARMIN.value
+    assert rewritten_fid.product == GarminProduct.EDGE_830.value
+    assert rewritten_fid.time_created is not None
